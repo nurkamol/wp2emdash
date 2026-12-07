@@ -6,6 +6,7 @@
  */
 import { spawn } from "node:child_process";
 import { footerCredit } from "../scaffold/credit.js";
+import { capProjectCompatibilityDate } from "../scaffold/compat-date.js";
 import { businessFooter } from "../scaffold/business.js";
 import { createHash, randomBytes } from "node:crypto";
 import type { OgCardOptions } from "../../packages/og/src/index.js";
@@ -960,8 +961,11 @@ ${sess.options}${ap.options}	integrations: [
 	reporter.emit({ type: "step:end", step: "Install dependencies", ok: inst.code === 0 });
 	check("install", "Dependencies install", inst.code === 0, inst.code === 0 ? `astro ${STACK.astro}, emdash ${STACK.emdash}` : inst.out.split("\n").slice(-6).join(" "));
 	if (inst.code !== 0) return checks;
+	// The pinned runtime may not know a week-back date yet (src/scaffold/compat-date.ts).
+	const capped = capProjectCompatibilityDate(project);
+	if (capped) reporter.emit({ type: "log", level: "info", message: `compatibility_date ${capped.from} → ${capped.to} (newest date the installed Workers runtime supports)` });
 
-	const val = await run("node", ["--input-type=module", "-e", `import { validateSeed } from "emdash/seed"; import { readFileSync } from "node:fs"; const r = validateSeed(JSON.parse(readFileSync("seed/seed.json","utf8"))); console.log(JSON.stringify(r)); process.exit(r.valid ? 0 : 1);`], project, () => {});
+	const val =await run("node", ["--input-type=module", "-e", `import { validateSeed } from "emdash/seed"; import { readFileSync } from "node:fs"; const r = validateSeed(JSON.parse(readFileSync("seed/seed.json","utf8"))); console.log(JSON.stringify(r)); process.exit(r.valid ? 0 : 1);`], project, () => {});
 	let seedDetail = val.out.trim().split("\n").at(-1) ?? "";
 	try {
 		const r = JSON.parse(seedDetail) as { errors: string[]; warnings: string[] };

@@ -443,7 +443,8 @@ describe("environment and secrets views", () => {
 		expect(prod?.others).toEqual(["LEGACY_THING"]);
 		const op = Object.fromEntries(w.operator.map((o) => [o.key, o]));
 		expect(op.CLOUDFLARE_GOLIVE_TOKEN).toMatchObject({ present: true, verify: { status: "active", expiresOn: "2026-12-31" } });
-		expect(op.CLOUDFLARE_GOLIVE_TOKEN?.reminder).toMatch(/revoke it after the monitoring window ends on 2026-11-29/);
+		// Live since 2026-11-15 + 14 monitoring days: the wording turns to "revoke now" once that date has passed.
+		expect(op.CLOUDFLARE_GOLIVE_TOKEN?.reminder).toMatch(new Date().toISOString().slice(0, 10) >= "2026-11-29" ? /The monitoring window ended on 2026-11-29: revoke this token/ : /revoke it after the monitoring window ends on 2026-11-29/);
 		expect(op.EMDASH_TOKEN?.present).toBe(false);
 		expect(fetches.some((u) => u.includes("/user/tokens/verify"))).toBe(true);
 	});
